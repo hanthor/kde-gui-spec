@@ -1,0 +1,23 @@
+{
+  "name": "kde-gui-spec",
+  "version": "0.1.0",
+  "description": "Build, audit, and fix KDE Plasma apps (Qt6, QML/Kirigami and Widgets/KXmlGui) with AI agents. Counts: run scripts/counts.sh.",
+  "keywords": [
+    "pi-package",
+    "kde",
+    "plasma",
+    "qt6",
+    "kirigami",
+    "kxmlgui",
+    "gui",
+    "design-system"
+  ],
+  "author": "hanthor",
+  "license": "Apache-2.0",
+  "repository": "github.com/hanthor/kde-gui-spec",
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  }
+}
