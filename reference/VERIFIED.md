@@ -38,3 +38,13 @@ description: Provenance log - exactly which sources and commits this spec was ch
 - Docs flatpak sample runtime (6.8) is stale versus Flathub (6.11).
 - Docs page `kconfig_xt` shows the KF5 class `KQuickAddons::ManagedConfigModule`; KF6 name is
   `KQuickManagedConfigModule` (`porting_kf6.md:25`).
+
+## Script runs (2026-12-14)
+
+- `scripts/test.sh`: all PASS (frontmatter, links, generated index, shellcheck, good/bad fixtures).
+- `scripts/check-citations.sh <clones> -v`: all `path:line` citations in audits, components, skills, tokens resolve to existing
+  lines; the cited text was spot-checked by eye; bare filenames such as `main.cpp:113` are resolved by the app named next to them.
+- `scripts/lint-app.sh` on real clones (static, heuristic; expect false positives such as color previews or shadows):
+  KCalc clean; KClock 4 checkable buttons, QSettings use, missing `setDesktopFileName`; NeoChat hard-coded preview colors
+  and a real icon typo (`mail-attachment-symbollic`); Dolphin missing `setDesktopFileName` in `main.cpp`, icon `kdf`
+  (shipped by another app).

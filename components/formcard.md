@@ -34,7 +34,7 @@ TextField, Text, Section text, PlaceholderMessage, Collapsible, Separator,
 Header, `FormCardDialog`, `FormGridContainer`.
 
 About pages: `FormCard.AboutPage { aboutData: KCA.AboutData }` and
-`FormCard.AboutKDEPage` (KClock `components/AboutPage.qml`, `settings/SettingsPage.qml:113-118`); `KCA` = `org.kde.coreaddons`.
+`FormCard.AboutKDEPage` (KClock `qml/components/AboutPage.qml`, `settings/SettingsPage.qml:113-118`); `KCA` = `org.kde.coreaddons`.
 
 ## When
 

@@ -14,8 +14,8 @@ targets, hide menubars.
 ## Detect
 
 ```qml
-Kirigami.Settings.isMobile      // phone (Settings.h:49)
-Kirigami.Settings.tabletMode    // tablet mode (Settings.h:61)
+Kirigami.Settings.isMobile      // phone (`kirigami/src/platform/settings.h:49`)
+Kirigami.Settings.tabletMode    // tablet mode (`kirigami/src/platform/settings.h:61`)
 Kirigami.Settings.hasTransientTouchInput
 width >= Kirigami.Units.gridUnit * N    // prefer width-based layout switches
 ```
@@ -27,7 +27,7 @@ Widgets apps can switch rc files by platform (`KRuntimePlatform::runtimePlatform
 
 | Pattern | Where |
 |---------|-------|
-| Sidebar <-> bottom NavigationTabBar by width | KClock `Main.qml:50,108-130`, `components/BottomToolbar.qml` |
+| Sidebar <-> bottom NavigationTabBar by width | KClock `Main.qml:50,108-130`, `qml/components/BottomToolbar.qml` |
 | Multi-column PageRow: `columnResizeMode: wideMode ? DynamicColumns : SingleColumn` | NeoChat `Main.qml:163` |
 | GlobalDrawer `modal: !wideScreen` | NeoChat `Main.qml:262` |
 | Different window defaults | Itinerary `Main.qml:23-24` |

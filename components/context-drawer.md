@@ -10,7 +10,7 @@ layouts they appear in the toolbar.
 
 ```qml
 Kirigami.ApplicationWindow {
-    contextDrawer: Kirigami.ContextDrawer {}     // KClock: Main.qml:36
+    contextDrawer: Kirigami.ContextDrawer {}     // KClock: Main.qml:37
 }
 ```
 
