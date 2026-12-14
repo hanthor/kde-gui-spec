@@ -38,6 +38,8 @@ See [ONBOARD.md](ONBOARD.md).
 
 ```bash
 scripts/lint-app.sh path/to/app       # static HIG/native-ness checks (QML and C++)
+scripts/lint-app.sh --net --all path/to/app   # also HEAD-check metainfo URLs; list every hit (default caps examples, counts stay exact)
+# detects Qt-translation (qsTr) vs KI18n apps and non-KF6 apps automatically; suppress a deliberate finding with `// lint-ignore: <rule>`
 scripts/check-icons.sh path/to/app    # icon names vs Breeze catalog
 scripts/test.sh                       # everything this repo checks about itself
 ```
