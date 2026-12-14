@@ -28,8 +28,14 @@ ecm_install_icons(ICONS icons/sc-apps-org.kde.myapp.svg DESTINATION ${KDE_INSTAL
 ki18n_install(po)
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)
 ```
-`KF6KirigamiAddons` as a find_package name: matches kirigami-addons' project name; the
-exact package name is **unverified** (check `KF6KirigamiAddonsConfig.cmake`).
+`find_package(KF6KirigamiAddons REQUIRED)` is the exact package name: kirigami-addons
+installs `KF6KirigamiAddonsConfig.cmake` + `KirigamiAddonsTargets.cmake` + `KirigamiAddonsMacros.cmake`
+(`kirigami-addons/CMakeLists.txt:51-86` @ `0d999cd`, v1.16.2); its own app template does
+`find_package(KF6KirigamiAddons ${KIRIGAMI_ADDONS_MIN_VERSION} REQUIRED)` then
+`ecm_find_qmlmodule(org.kde.kirigamiaddons.formcard)` and `...actions`
+(`templates/kirigamiaddons6/CMakeLists.txt:47-54`). C++ targets: `KirigamiAddonsActions`
+(StatefulApp helpers, `src/actions/CMakeLists.txt:137`), `KirigamiAddonsStatefulApp`.
+FormCard has no C++ target: it is QML-only, found with `ecm_find_qmlmodule`.
 The qml module helpers: `ecm_add_qml_module(target URI org.example.myapp)` +
 `ecm_target_qml_sources(target SOURCES Main.qml ...)`; load with
 `engine.loadFromModule("org.example.myapp", "Main")`. Do not use `qrc:` URLs.
@@ -45,8 +51,16 @@ install `org.kde.<app>.desktop`.
 
 `KDEClangFormat`, `KDEGitCommitHooks`, `ECMAddTests` + Qt Test, `ECMDeprecationSettings`
 (KCalc includes all four), REUSE-compliant SPDX headers (`REUSE.toml` in Dolphin).
-KDE CI templates and Gitlab job config are in the `ci-utilities` repo; not summarized
-here (unverified).
+CI: `.gitlab-ci.yml` includes templates from `sysadmin/ci-utilities`
+(`include: - project: sysadmin/ci-utilities  file: [/gitlab-templates/linux-qt6.yml, linux-qt6-next.yml,
+freebsd-qt6.yml, windows-qt6.yml, flatpak.yml, snap-snapcraft-lxd.yml, craft-windows-x86-64-qt6.yml,
+clang-format.yml, xml-lint.yml, yaml-lint.yml]`, KCalc `.gitlab-ci.yml:1-15` @ `cab4c71`; the
+template directory also has `reuse-lint.yml`, `qml-lint.yml`, `cppcheck.yml`, `po-lint.yml`,
+`android-qt6.yml`, `craft-android-qt6-apks.yml`, `craft-macos-*-qt6.yml`, `craft-appimage-qt6.yml`
+at `ci-utilities@ad76258`). `.kde-ci.yml` declares dependencies by repo path with
+`'@latest-kf6'`: `Dependencies: - 'on': ['@all']  'require': {'frameworks/extra-cmake-modules': '@latest-kf6', ...}`,
+`RuntimeDependencies`, and `Options: require-passing-tests-on: ['Linux','FreeBSD','Windows']`
+(`kcalc/.kde-ci.yml`). Defaults for `.kde-ci.yml`: `ci-utilities/config/global.yml`.
 
 ## Building
 

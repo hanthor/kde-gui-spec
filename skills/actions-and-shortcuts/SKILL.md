@@ -25,10 +25,18 @@ dozens; Kate plugins add theirs through their own rc.
 `displayHint`, `children` for submenus (`components/actions.md`). Place in
 `Page.actions`, `GlobalDrawer.actions`, `ActionToolBar`, `NavigationTabBar`.
 Bridge from C++: `Kirigami.Action { fromQAction: myQAction }`.
-User-editable shortcuts in QML: kirigami-addons `org.kde.kirigamiaddons.actions` +
-`statefulapp` modules (`AbstractKirigamiApplication`, `KirigamiActionCollection`;
-files verified, usage unverified here) with `ShortcutsConfigurationModule`
-(`components/configuration-view.md`).
+User-editable shortcuts in QML: kirigami-addons modules `org.kde.kirigamiaddons.statefulapp`
+(C++: `AbstractKirigamiApplication`, `KirigamiActionCollection`, `ActionData`;
+`src/actions/CMakeLists.txt:88-89`) and `org.kde.kirigamiaddons.actions` (QML:
+`StatefulWindow`, `ActionCollection`, `ActionData`, `Application`), shown by the app template
+(`templates/kirigamiaddons6/src/qml/Main.qml:17-60` @ `0d999cd`): root is
+`KirigamiActions.StatefulWindow { windowName: "MyApp"; application: KirigamiActions.Application { configurationView: ... } }`;
+declare a plain `Kirigami.Action`, register it in `KirigamiActions.ActionCollection { application: root.application; name: "main"
+KirigamiActions.ActionData { name: "increment_counter"; icon.name: "list-add-symbolic"; defaultShortcut: "Ctrl+I"; action: ... } }`;
+drawer entries use `Kirigami.Action { fromQAction: root.application.action("options_configure") }`
+(also `options_configure_keybinding`, `open_about_page`, `open_about_kde_page`, `file_quit`).
+`StatefulWindow` provides window-size restore, About pages, a command bar and a shortcut editor
+(`StatefulWindow.qml` doc comment). Link C++ side with `KirigamiAddonsActions`.
 
 ## Rules
 
@@ -38,5 +46,5 @@ files verified, usage unverified here) with `ShortcutsConfigurationModule`
 - Disable, do not hide, irrelevant menu items; hide only in toolbars/tabs when the
   whole concept does not apply.
 - Check conflicts: `grep -rn 'Shortcut\|shortcut:' --include=*.qml --include=*.cpp .`.
-- Command palette: kirigami-addons ships a command-bar filter model
-  (`kirigami-addons/src/actions/commandbarfiltermodel.cpp`); wiring unverified.
+- Command palette: `StatefulWindow` already wires it (`StatefulWindow.qml:93-140`,
+  `onOpenKCommandBarAction`); no extra code beyond registering actions in an `ActionCollection`.

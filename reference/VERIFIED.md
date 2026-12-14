@@ -25,19 +25,23 @@ description: Provenance log - exactly which sources and commits this spec was ch
 - Icon names: checked against the Breeze catalog by `scripts/check-icons.sh`.
 - `file:line` citations: valid at the commits listed in each audit.
 
-## Not verified / known gaps
+## Research pass 2026-12 (branch research-2026-12)
 
-- No KF6/Qt6 Quick dev packages were installed on the authoring machine (Qt 6.4.2 only), so
-  **no sample here was compiled**; `scripts/lint-app.sh` is a static checker only.
-- Python (PySide6) and Rust (cxx-qt 0.8.1, cxx-kde-frameworks) lanes were not built.
-- qqc2-desktop-style source not read: whether `Units` values scale with font is unverified.
-- Exact semantics of `i18nc` context markers (techbase page not mirrored).
-- `KF6KirigamiAddons` CMake package name; Kirigami Addons `statefulapp` usage details.
-- KDE CI templates / ci-utilities, KNewStuff, KRunner API specifics.
-- The HIG recommends the `open-menu` icon; the Breeze catalog only has `open-menu-symbolic`.
-- Docs flatpak sample runtime (6.8) is stale versus Flathub (6.11).
-- Docs page `kconfig_xt` shows the KF5 class `KQuickAddons::ManagedConfigModule`; KF6 name is
-  `KQuickManagedConfigModule` (`porting_kf6.md:25`).
+Second-pass sources (all `--depth 1`, 2026-12-14): breeze `cbe75f9`, qqc2-desktop-style `992207b`,
+ki18n `0fce21c`, krunner `2f8fbfe`, knewstuff `ecb3451`, ci-utilities `ad76258`, plasma-integration (HEAD),
+kconfigwidgets/kxmlgui (HEAD), develop-kde-org (HEAD) and, for `reference/core-apps/`: dolphin `99a0f9c`,
+kate `cb2f341`, okular `518e5cc`, gwenview `ec8b5fd`, systemsettings `94379d5`, discover `058463a`,
+konsole `d3cc8ff`, spectacle `e9b0673`, kcalc `cab4c71`, elisa `f4f0b28`. Resolution of every earlier gap:
+`reference/open-questions.md`. Core-app files were drafted by delegated sub-agents from source and spot-checked
+(citation resolver + a sample read); treat single numbers as "cited, not independently re-measured".
+
+## Still not verified
+
+- No KF6/Qt6 Quick dev packages on the authoring machine: no sample was compiled; Python and Rust lanes not built.
+- KI18n from Python is unavailable as far as checked; the gettext fallback is an inference.
+- Plasma Shell's own `Units` (plasma-framework) was not read; Freedesktop base of runtime 6.11; KNewStuff provider setup.
+- Core-app behaviour is read from source, not observed in a running session: defaults that depend on KConfig
+  files or distro patches (e.g. Kate/Okular menubar visibility) are marked unverified in their files.
 
 ## Script runs (2026-12-14)
 

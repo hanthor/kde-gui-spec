@@ -16,6 +16,7 @@ Agents: start at [SKILL.md](SKILL.md). This is the human-browsable catalog.
 | [i18n](skills/i18n/SKILL.md) | Internationalization in KDE apps - i18n/i18nc/i18np in C++ and QML, semantic context markers (@action:button etc.), translation domain, ki18n_install, |
 | [icons-and-theming](skills/icons-and-theming/SKILL.md) | Pick, validate and wire Breeze icons and the user's color scheme in KDE apps (icon.name, QIcon::fromTheme, KIconTheme, Kirigami.Theme, KColorSchemeMan |
 | [kde-hig-audit](skills/kde-hig-audit/SKILL.md) | Audit a Kirigami/QML or Widgets/KXmlGui KDE app against the KDE HIG across 12 categories and fix violations category by category. |
+| [kde-look-and-feel](skills/kde-look-and-feel/SKILL.md) | Make a new KDE app indistinguishable in style from Dolphin, Kate, Okular, System Settings, Discover and the other core apps - window size, chrome, spa |
 | [language-quickstart](skills/language-quickstart/SKILL.md) | Exact project files for a Kirigami hello-world in C++/QML, Python (PySide6) and Rust (cxx-qt), taken from the official develop.kde.org tutorials. |
 | [native-ness](skills/native-ness/SKILL.md) | What makes an app feel native on Plasma versus a GTK/Qt port - style, color schemes, icons, file dialogs and portals, config storage, notifications, t |
 | [navigation-patterns](skills/navigation-patterns/SKILL.md) | Choose among PageStack, NavigationTabBar, GlobalDrawer, tab bars, sidebars, tool views and menus for a KDE app. |
@@ -56,6 +57,7 @@ Agents: start at [SKILL.md](SKILL.md). This is the human-browsable catalog.
 
 | File | Summary |
 |------|---------|
+| [breeze-metrics](tokens/breeze-metrics.md) | Ground-truth Breeze style metrics (pixels) for QtWidgets and for the Kirigami desktop style - layout margins, button/toolbar/menu/tab/scrollbar/item-v |
 | [colors](tokens/colors.md) | Kirigami.Theme color sets and semantic color roles (text, background, highlight, positive/neutral/negative) and when to use each; KColorScheme for Wid |
 | [icons](tokens/icons.md) | Breeze icon naming and selection rules - universal vs specific, symbolic vs full-color by size, destructive icons, icon-only buttons, emblem- overlays |
 | [shortcuts](tokens/shortcuts.md) | Standard KDE keyboard shortcuts and how to obtain them (KStandardShortcut, KStandardActions, StandardKey). |
@@ -67,6 +69,8 @@ Agents: start at [SKILL.md](SKILL.md). This is the human-browsable catalog.
 - [VERIFIED](reference/VERIFIED.md): Provenance log - exactly which sources and commits this spec was checked against on 2026-12-14, and which claims could not be verified.
 - [anti-patterns](reference/anti-patterns.md): Checklist of KDE app anti-patterns and the release checklist, each with the fix and the file to read.
 - [app-architecture](reference/app-architecture.md): Which technology and window structure to choose for a KDE app (Kirigami QML vs QtWidgets/KXmlGui vs hybrid), with real app examples.
+- [core-app-conventions](reference/core-app-conventions.md): The recurring numbers and patterns ("house style") measured across ten KDE core apps (Dolphin, Kate, Okular, Gwenview, System Settings, Discover, Kons
+- [open-questions](reference/open-questions.md): Every open question from the first pass, with its resolution (or why it is still unknown), the evidence and the commit it was checked at.
 - [icons-breeze.txt](reference/icons-breeze.txt): Breeze icon name catalog (generated)
 
 ### Mirrored HIG pages
@@ -100,9 +104,9 @@ Agents: start at [SKILL.md](SKILL.md). This is the human-browsable catalog.
 ## Counts
 
 ```
-skills: 18
+skills: 19
 components: 22
-tokens: 5
+tokens: 6
 hig pages mirrored: 10
 app audits: 11
 scripts: 9

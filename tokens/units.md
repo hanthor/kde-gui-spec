@@ -25,11 +25,19 @@ Source for the "use X for Y" table: HIG `layout-and-navigation`
 
 ## Values
 
-`Units.gridUnit`, `smallSpacing`, `mediumSpacing`, `largeSpacing` exist as
-`int` properties. The base theme in `units.cpp:36-39` initialises them to
-18 / 4 / 6 / 8 px; the HIG states `gridUnit` is 18px. The desktop style
-(qqc2-desktop-style, not cloned for this spec) may scale them with the font:
-**unverified**. Always use the token, never the number.
+`Units.gridUnit`, `smallSpacing`, `mediumSpacing`, `largeSpacing` are `int`
+properties initialised to **18 / 4 / 6 / 8 px** (`kirigami/src/platform/units.cpp:36-39`),
+`cornerRadius` 5 (`:46`). **They do not scale with the font.** The only font-derived
+value is `iconSizes.sizeForLabels` = `roundedIconSize(QFontMetricsF(app font).height())`,
+recomputed on `ApplicationFontChange` (`units.cpp:272-276,322-326`); `roundedIconSize`
+snaps to 16 / 22 / 32 / 48 (`:297-320`). Nothing in qqc2-desktop-style (`992207b`) or
+plasma-integration (grep for `setGridUnit`/`setSmallSpacing`) calls the setters; they exist
+only for platform plugins (`units.h:338-346`). Consequences: spacing stays fixed when the user
+raises the font size, so size text containers with `implicitHeight`/layouts (which follow the
+font), never `gridUnit * n` heights for text; `gridUnit * n` is right for window/sheet
+widths. Always use the token, never the number.
+Durations: veryShort 50, short 100, long 200, veryLong 400, humanMoment 2000,
+toolTipDelay 700 ms (`units.cpp:40-45`).
 
 Other verified properties (units.h): `iconSizes` (group, below),
 `veryShortDuration`, `shortDuration`, `longDuration`, `veryLongDuration`,
@@ -37,9 +45,9 @@ Other verified properties (units.h): `iconSizes` (group, below),
 
 ## Icon sizes: `Kirigami.Units.iconSizes.*`
 
-Members verified in units.h:34-40: `sizeForLabels`, `small`, `smallMedium`,
-`medium`, `large`, `huge`, `enormous`. HIG nominal sizes: small 16, smallMedium
-22, medium 32.
+Members: `sizeForLabels` (font-derived, above), `small` 16, `smallMedium` 22,
+`medium` 32, `large` 48, `huge` 64, `enormous` 128 (`units.cpp:328-357`).
+For the pixel sizes of native controls see `tokens/breeze-metrics.md`.
 
 | Use | Token |
 |-----|-------|

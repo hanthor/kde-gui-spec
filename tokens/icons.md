@@ -33,12 +33,17 @@ QIcon::fromTheme(u"document-open"_s)   // C++; always the theme, never bundled p
 | App icon | Named like the app ID (`org.kde.kcalc`); needs SVG in hicolor, see `skills/packaging-cmake`. |
 | RTL | Directional icons have `-rtl` variants; do not mirror images. |
 
-## Spec finding
+## Hamburger icon (resolved)
 
-HIG lists `open-menu` as a recognizable icon-only name, but the catalog contains
-only `open-menu-symbolic` and `application-menu`
-(`reference/icons-breeze.txt`). Prefer `application-menu` for a hamburger button
-(it is what the HIG layout page names) and run `check-icons.sh`.
+HIG lists `open-menu`, but Breeze has only `open-menu-symbolic` and `application-menu`
+(+ `-symbolic`) (`reference/icons-breeze.txt`). Practice @ 2026-12: the standard hamburger
+action `KStandardAction::HamburgerMenu` uses `application-menu`
+(`kconfigwidgets/src/kstandardaction_p.h:138`, which Dolphin, Kate and Okular use via
+`KHamburgerMenu`); System Settings uses `application-menu`
+(`systemsettings/app/qml/HamburgerMenuButton.qml:16`); Kirigami's drawer handle uses
+`application-menu-symbolic` (`kirigami/src/controls/GlobalDrawer.qml:344`); only Elisa uses
+`open-menu-symbolic` (`elisa/src/qml/NavigationActionBar.qml:266`). Use `application-menu`
+(Widgets: the standard action; QML: `icon.name: "application-menu"`).
 
 ## Platform quirks
 

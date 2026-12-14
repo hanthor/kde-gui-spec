@@ -10,9 +10,21 @@ Docs: `develop.kde.org/docs/packaging/flatpak` (sources in develop-kde-org
 
 ## Runtime
 
-`org.kde.Platform` / `org.kde.Sdk`. **Version drift:** the docs sample uses `"6.8"`, but
-`flathub/org.kde.kcalc` and `flathub/org.kde.neochat` master use `"6.11"`. Always read the
-current value from a recent KDE app on Flathub before writing yours.
+`org.kde.Platform` / `org.kde.Sdk`. **Version drift:** the docs samples use mixed old values
+(`"6.8"`, `"6.7"` Python, `"6.9"` Rust; develop-kde-org @ `6f91a71`), but `flathub/org.kde.kcalc`
+and `org.kde.neochat` master use `"6.11"`. On 2026-12-14 Flathub lists `org.kde.Platform` branches
+`6.10` and `6.11` (plus `5.15-25.08`; `flatpak remote-ls flathub --runtime`), and the Flathub
+appstream entry's bundle is `runtime/org.kde.Platform/x86_64/6.11`: **use 6.11 for new apps**.
+Policy (community.kde.org/Policies/Flatpak_Runtime_Update_Policy): one branch per Qt minor,
+the latest two Qt minors are supported, the branch two back is EOL'd one month after a new
+minor ships, ~10-12 months of support each. Re-check before release.
+Python lane: base app `io.qt.PySide.BaseApp` (version matching the runtime) +
+`flatpak-pip-generator` for extra modules, `cleanup-commands: /app/cleanup-BaseApp.sh`
+(develop-kde-org `getting-started/python/pyside-app/src/org.kde.simplemdviewer.json`).
+Rust lane: `sdk-extensions: org.freedesktop.Sdk.Extension.rust-stable`, `build-options.append-path:
+/usr/lib/sdk/rust-stable/bin`, Corrosion module (`corrosion` tag `v0.6.1`), offline crates via
+`flatpak-cargo-generator.py Cargo.lock -o cargo-sources.json`
+(`getting-started/rust/rust-flatpak/index.md`). Neither lane was built here.
 
 ## Manifest (JSON; KDE team uses JSON)
 

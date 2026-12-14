@@ -21,7 +21,7 @@ bad_out="$(bash scripts/lint-app.sh tests/fixtures/bad-kirigami 2>&1)"; bad_rc=$
 if [ "$bad_rc" = 1 ]; then echo "PASS lint bad fixture exits 1"; else echo "FAIL lint bad fixture exit=$bad_rc (want 1)"; fail=1; fi
 for needle in 'raw Text' 'non-KDE Controls styles' 'versioned imports' 'Hard-coded colors' 'Hard-coded pixel' \
               'Untranslated' 'checkable' 'Meta is reserved' 'QSettings' 'missing KLocalizedString::setApplicationDomain' 'not well-formed' \
-              'unregistered value' 'unknown icon "trash-symbolic"' 'mail-attachment-symbollic'; do
+              'unregistered value' 'unknown icon "trash-symbolic"' 'mail-attachment-symbollic' 'unknown context marker' 'KF5 leftovers' 'context must start with' 'port to KF6 names'; do
   if printf '%s' "$bad_out" | grep -q -- "$needle"; then echo "PASS bad fixture flags: $needle"; else echo "FAIL bad fixture missing finding: $needle"; fail=1; fi
 done
 if grep -qxF edit-delete reference/icons-breeze.txt && grep -qxF list-add reference/icons-breeze.txt; then echo "PASS icon catalog has HIG names"; else echo "FAIL icon catalog"; fail=1; fi

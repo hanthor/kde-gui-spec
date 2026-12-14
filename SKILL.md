@@ -19,6 +19,7 @@ Pick the lane first: **Kirigami/QML** (new apps, mobile-capable) or **Widgets/KX
 | Build files per language | `skills/language-quickstart/SKILL.md` |
 | Audit / review / polish an app | `skills/kde-hig-audit/SKILL.md` (quick pass: `scripts/lint-app.sh <dir>`) |
 | App looks/behaves foreign on Plasma | `skills/native-ness/SKILL.md` |
+| Make an app match Dolphin/Kate/System Settings in style | `skills/kde-look-and-feel/SKILL.md` |
 | Persist settings, window state | `skills/settings-kconfig/SKILL.md` |
 | Preferences window / KCM | `skills/preferences-ui/SKILL.md` |
 | About page, desktop file, metainfo | `skills/about-and-metadata/SKILL.md` |
@@ -39,6 +40,7 @@ Pick the lane first: **Kirigami/QML** (new apps, mobile-capable) or **Widgets/KX
 |----------|-----------|
 | A Kirigami/KDE component's API and usage | `components/<name>.md` (list in `INDEX.md`) |
 | Spacing, sizes, durations | `tokens/units.md` |
+| Real pixel sizes of native controls | `tokens/breeze-metrics.md` |
 | Colors / Theme roles | `tokens/colors.md` |
 | Text rules, capitalization | `tokens/typography.md` |
 | Valid icon name + icon rules | `tokens/icons.md`; grep `reference/icons-breeze.txt`; `scripts/check-icons.sh` |
@@ -46,6 +48,8 @@ Pick the lane first: **Kirigami/QML** (new apps, mobile-capable) or **Widgets/KX
 | Official HIG wording | `reference/hig/<topic>.md` |
 | What NOT to do, release checklist | `reference/anti-patterns.md` |
 | "How does app X do Y?" | `audits/<app>.md` (cited `file:line`) |
+| Measured core-app facts, house style, HIG-vs-practice | `reference/core-app-conventions.md`, `reference/core-apps/<app>.md` |
+| Resolved/unresolved earlier questions | `reference/open-questions.md` |
 | Was this verified? | `reference/VERIFIED.md` |
 
 ## Non-negotiable defaults (memorize, do not re-read)

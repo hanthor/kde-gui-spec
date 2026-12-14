@@ -76,6 +76,18 @@ section "Controls: checkable buttons, Meta shortcuts, bare function keys"
   g --include='*.qml' --include='*.cpp' --include='*.rc' -e '(shortcut|sequence):[[:space:]]*"[^"]*Meta\+' -e 'Qt::META' -e 'Key_Meta' . | sed 's|$|   [Meta is reserved]|'; } |
   report "see components/text-fields.md and tokens/shortcuts.md" 8
 
+section "i18n: unknown context marker"
+# Major markers are the six in ki18n/docs/programmers-guide.md:775-870: action title option label item info.
+# (18 of ~2,650 marker-style i18nc calls in the 10 core apps use an unknown major, e.g. "@tooltip": rare but real.)
+g --include='*.qml' --include='*.cpp' --include='*.h' -e 'i18n[a-z]*c[a-z]*\([[:space:]]*"@[A-Za-z]+' . |
+  grep -vE '"@(action|title|option|label|item|info)([^A-Za-z]|$)' |
+  report 'context must start with @action|@title|@option|@label|@item|@info (+ :minor); see skills/i18n' 8
+
+section "KF5 leftovers in a KF6 app"
+g --include='CMakeLists.txt' --include='*.cmake' --include='*.cpp' --include='*.h' --include='*.qml' \
+  -e 'KF5::' -e 'find_package\(KF5' -e 'Plasma::AbstractRunner' -e 'KQuickAddons::' -e 'INSTALL_NAMESPACE[[:space:]]+"?kf5/' . |
+  report "port to KF6 names: KF6::X, KRunner::AbstractRunner, KQuickManagedConfigModule, kf6/ plugin namespace (reference/open-questions.md)" 8
+
 section "Settings storage"
 g --include='*.cpp' --include='*.h' --include='*.qml' -e '\bQSettings\b' -e 'Qt\.labs\.settings' -e 'import QtCore' . |
   grep -v 'QtCore"' | grep -E 'QSettings|labs\.settings' | report "persist settings with KConfigXT (skills/settings-kconfig)" 8
