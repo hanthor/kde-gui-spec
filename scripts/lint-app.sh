@@ -3,14 +3,31 @@
 # Widgets (KXmlGui) apps. Static only: it never builds or runs the app.
 #
 # Heuristic grep-based checks: expect some false positives (color previews, shadows, translated desktop stubs).
-# Usage: scripts/lint-app.sh [app-dir]      (default: .)
 # Exit:  0 = clean, 1 = findings. The 12-category manual audit is skills/kde-hig-audit.
 set -uo pipefail
+shopt -s lastpipe   # so report() in a pipeline can set $fail
 
-TARGET="${1:-.}"
+# Usage: scripts/lint-app.sh [--all] [--net] [app-dir]
+#   --all  print every hit of every rule (default: cap examples per rule; the per-rule count is always exact)
+#   --net  also HEAD-check metainfo screenshot / project URLs (needs network; off by default)
+# Suppress a deliberate finding with `// lint-ignore: <rule>` (or `# lint-ignore: <rule>`, `<!-- lint-ignore: <rule> -->`)
+# on the same line or the line before. Rules: color pixel implicit font heading opacity i18n text.
+CAP=10; NET=0; TARGET=.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --all) CAP=100000 ;;
+    --net) NET=1 ;;
+    -*) echo "unknown option: $1" >&2; exit 2 ;;
+    *) TARGET="$1" ;;
+  esac
+  shift
+done
 SPEC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 fail=0
-section() { printf '\n== %s ==\n' "$1"; }
+SUMMARY=""; NOTES=""; CUR=""
+section() { CUR="$1"; printf '\n== %s ==\n' "$1"; }
+note() { echo "  note: $1"; NOTES="$NOTES
+  - $CUR: $1"; }
 
 cd "$TARGET" || { echo "no such dir: $TARGET" >&2; exit 2; }
 
@@ -18,25 +35,55 @@ EXCL=(--exclude-dir=build --exclude-dir=_build --exclude-dir=.git --exclude-dir=
       --exclude-dir=node_modules --exclude-dir=autotests --exclude-dir=tests --exclude-dir=memorytests \
       --exclude-dir=target --exclude-dir=3rdparty --exclude-dir=examples)
 
-# hits <advice> <max> <<< lines   (reads findings on stdin)
+# report <advice> [max] [severity]   (reads "file:line:text" findings on stdin)
+# Always prints the exact hit count; examples are capped at max (or --all). severity "low" = note, never fails.
 report() {
-  local advice="$1" max="${2:-10}" lines
+  local advice="$1" max="${2:-$CAP}" sev="${3:-high}" lines total
+  [ "$CAP" -gt "$max" ] && max="$CAP"
   lines="$(cat)"
   if [ -n "$lines" ]; then
-    fail=1
-    echo "$lines" | head -"$max" | cut -c1-170 | sed 's/^/  x /'
-    local total; total=$(echo "$lines" | wc -l)
-    [ "$total" -gt "$max" ] && echo "      ... $((total - max)) more"
+    total=$(printf '%s\n' "$lines" | wc -l)
+    if [ "$sev" = low ]; then echo "  note: $total hit(s), low severity (does not fail the lint)"
+    else fail=1; echo "  $total hit(s)"; fi
+    SUMMARY="$SUMMARY
+  $(printf '%5d' "$total")  $CUR$([ "$sev" = low ] && echo ' (low)')"
+    printf '%s\n' "$lines" | head -"$max" | cut -c1-170 | sed 's/^/  x /'
+    [ "$total" -gt "$max" ] && echo "      ... $((total - max)) more (rerun with --all to list every hit)"
     echo "      -> $advice"
   else
     echo "  ok"
   fi
+}
+
+# sup <rule>: drop findings whose line, or the line before, carries `lint-ignore: <rule>` (or `lint-ignore: all`)
+sup() {
+  local rule="$1" l f n rest prev
+  while IFS= read -r l; do
+    f="${l%%:*}"; rest="${l#*:}"; n="${rest%%:*}"
+    if [[ "$n" =~ ^[0-9]+$ ]] && [ -f "$f" ]; then
+      if [[ "$l" == *"lint-ignore: $rule"* || "$l" == *"lint-ignore: all"* ]]; then continue; fi
+      prev=""; [ "$n" -gt 1 ] && prev="$(sed -n "$((n - 1))p" "$f")"
+      if [[ "$prev" == *"lint-ignore: $rule"* || "$prev" == *"lint-ignore: all"* ]]; then continue; fi
+    fi
+    printf '%s\n' "$l"
+  done
 }
 g() { grep -rnE "${EXCL[@]}" "$@" 2>/dev/null || true; }
 
 qml_count=$(find . -name '*.qml' -not -path '*/build/*' -not -path '*/tests/*' -not -path '*/autotests/*' | wc -l)
 cpp_count=$(find . \( -name '*.cpp' -o -name '*.h' \) -not -path '*/build/*' -not -path '*/tests/*' -not -path '*/autotests/*' | wc -l)
 echo "lint-app: $TARGET  ($qml_count qml, $cpp_count c++ files)"
+
+# --- project profile: which i18n system, and does it link KDE Frameworks at all? ---
+has_ki18n=0; has_qt18n=0; has_kf=0
+grep -rqE "${EXCL[@]}" --include='*.qml' --include='*.cpp' --include='*.h' --include='*.py' '(^|[^A-Za-z_.])i18n[a-z]*c?[a-z]*\(' . 2>/dev/null && has_ki18n=1
+grep -rqE "${EXCL[@]}" --include='CMakeLists.txt' --include='*.cmake' -e 'KF[56]::I18n' -e 'KF6.*I18n' -e 'ki18n_' . 2>/dev/null && has_ki18n=1
+grep -rqE "${EXCL[@]}" --include='*.qml' --include='*.cpp' --include='*.h' -e '(^|[^A-Za-z_.])qsTr(Id)?\(' -e 'QT_TR(ANSLATE)?_NOOP' -e 'QCoreApplication::translate' -e '(^|[^A-Za-z_:.>])tr\("' . 2>/dev/null && has_qt18n=1
+grep -rqE "${EXCL[@]}" --include='CMakeLists.txt' --include='*.cmake' -e 'LinguistTools' -e 'qt_add_translations' -e 'qt_add_lupdate' . 2>/dev/null && has_qt18n=1
+grep -rqE "${EXCL[@]}" --include='CMakeLists.txt' --include='*.cmake' --include='*.cpp' --include='*.h' \
+  -e 'KF[56]::' -e 'find_package\([[:space:]]*(KF[56]|ECM)' -e '#include[[:space:]]*<K[A-Z]' . 2>/dev/null && has_kf=1
+if [ "$has_ki18n" = 1 ]; then lane=ki18n; elif [ "$has_qt18n" = 1 ]; then lane=qt; else lane=ki18n; fi
+echo "profile: i18n=$lane$([ "$has_ki18n$has_qt18n" = 11 ] && echo ' (mixed: ki18n and Qt translation both present)')  kde-frameworks=$([ "$has_kf" = 1 ] && echo linked || echo 'not linked')"
 
 section "QML: raw Text instead of Label/Heading"
 g --include='*.qml' '^[[:space:]]*(QtQuick\.)?Text[[:space:]]*\{' . | report "use QtQuick.Controls.Label or Kirigami.Heading (tokens/typography.md)"
@@ -52,20 +99,32 @@ section "QML: versioned imports and removed KF5 API"
 
 section "Hard-coded colors"
 g --include='*.qml' --include='*.ui' --include='*.css' -e '#[0-9a-fA-F]{6}\b' -e '#[0-9a-fA-F]{3}\b[^0-9a-fA-F]' -e 'Qt\.rgba\(' -e 'color:[[:space:]]*"(red|green|blue|white|black|gray|grey|yellow|orange)"' . |
-  grep -vE 'Kirigami\.Theme|^\S+:[0-9]+:\s*(//|\*)' | report "use Kirigami.Theme roles / KColorScheme (tokens/colors.md)" 12
+  grep -vE 'Kirigami\.Theme|^\S+:[0-9]+:\s*(//|\*)' | sup color |
+  report "use Kirigami.Theme roles / KColorScheme (tokens/colors.md); a deliberate fixed color (QR plate, color picker preview): // lint-ignore: color <reason>"
 
 section "Hard-coded pixel metrics (QML)"
-g --include='*.qml' -e '(^|[[:space:].{;])(spacing|margins|leftMargin|rightMargin|topMargin|bottomMargin|padding|radius)[[:space:]]*:[[:space:]]*[2-9][0-9]*[[:space:]]*(//.*)?$' . |
-  grep -v 'Units' | report "use Kirigami.Units.* tokens (tokens/units.md)" 12
+g --include='*.qml' -e '(^|[[:space:].{;])(spacing|margins|leftMargin|rightMargin|topMargin|bottomMargin|padding|radius)[[:space:]]*:[[:space:]]*([2-9]|[1-9][0-9]+)(\.[0-9]+)?[[:space:]]*;?[[:space:]]*(//.*)?$' . |
+  grep -v 'Units' | sup pixel | report "use Kirigami.Units.* tokens (tokens/units.md); deliberate: // lint-ignore: pixel <reason>"
 
-section "Untranslated or Qt-translated strings (QML)"
-{ g --include='*.qml' -e '(^|[[:space:]{;])(text|title|placeholderText|ToolTip\.text|label|subtitle)[[:space:]]*:[[:space:]]*"[^"]*[A-Za-z]{3,}[^"]*"' . |
-    grep -vE 'i18n|qsTr|"[a-z0-9_.-]+"[[:space:]]*(//.*)?$|"%[0-9]"|Qt\.' 
-  g --include='*.qml' '(^|[^A-Za-z_.])qsTr(Id)?\(' .; } |
-  report 'wrap in i18n()/i18nc("@context", "...") (skills/i18n)' 12
+section "i18n: untranslated strings (QML)"
+if [ "$lane" = qt ]; then
+  note "project uses Qt translation (qsTr/QT_TR_NOOP/tr + .ts catalogs): qsTr() is accepted as the wrapper; checking for strings with no wrapper"
+  g --include='*.qml' -e '(^|[[:space:]{;])(text|title|placeholderText|ToolTip\.text|label|subtitle)[[:space:]]*:[[:space:]]*"[^"]*[A-Za-z]{3,}[^"]*"' . |
+    grep -vE 'qsTr|QT_TR|i18n|"[a-z0-9_.-]+"[[:space:]]*(//.*)?$|"%[0-9]"|Qt\.' | sup i18n |
+    report 'wrap in qsTr("...") (and add a //: comment for translators); deliberate: // lint-ignore: i18n <reason>'
+else
+  { g --include='*.qml' -e '(^|[[:space:]{;])(text|title|placeholderText|ToolTip\.text|label|subtitle)[[:space:]]*:[[:space:]]*"[^"]*[A-Za-z]{3,}[^"]*"' . |
+      grep -vE 'i18n|qsTr|"[a-z0-9_.-]+"[[:space:]]*(//.*)?$|"%[0-9]"|Qt\.'
+    g --include='*.qml' '(^|[^A-Za-z_.])qsTr(Id)?\(' . | sed 's/$/   [qsTr in a KI18n app: use i18n()]/'; } | sup i18n |
+    report 'wrap in i18n()/i18nc("@context", "...") (skills/i18n); a no-KF6 app using Qt translation is detected automatically'
+fi
 
 section "Qt tr() in C++ (KDE apps use i18n)"
-g --include='*.cpp' '(^|[^A-Za-z_:.>])tr\("' . | grep -v '^\S*test' | report "use i18n()/i18nc() from KLocalizedString (skills/i18n)" 8
+if [ "$has_kf" = 0 ]; then
+  note "no KDE Frameworks linked: Qt tr() is the right API here, check skipped"
+else
+  g --include='*.cpp' '(^|[^A-Za-z_:.>])tr\("' . | grep -v '^\S*test' | sup i18n | report "use i18n()/i18nc() from KLocalizedString (skills/i18n)"
+fi
 
 section "Ellipsis: three dots in user-visible strings"
 g --include='*.qml' --include='*.cpp' --include='*.ui' -e 'i18nc?\([^)]*"[^"]*[A-Za-z]\.\.\.[^"]*"' -e '<string>[^<]*\.\.\.</string>' . |
@@ -93,6 +152,10 @@ g --include='*.cpp' --include='*.h' --include='*.qml' -e '\bQSettings\b' -e 'Qt\
   grep -v 'QtCore"' | grep -E 'QSettings|labs\.settings' | report "persist settings with KConfigXT (skills/settings-kconfig)" 8
 
 section "main(): KDE bootstrap (C++)"
+if [ "$has_kf" = 0 ]; then
+  note "no KDE Frameworks linked: KLocalizedString/KAboutData/KIconTheme setup is not applicable, check skipped"
+  mains=""
+else
 mains=$(grep -rlE "${EXCL[@]}" --include='main.cpp' 'Q(Gui|Core)?Application[[:space:]]+[a-z]*\(' . 2>/dev/null || true)
 if [ -z "$mains" ]; then echo "  (no C++ main.cpp with a QApplication found)"; else
   while IFS= read -r m; do
@@ -105,6 +168,7 @@ if [ -z "$mains" ]; then echo "  (no C++ main.cpp with a QApplication found)"; e
     if [ -n "$miss" ]; then fail=1; echo "  x $m: missing$miss"; else echo "  ok $m"; fi
   done <<< "$mains"
   echo "      (see components/kaboutdata.md)"
+fi
 fi
 
 section "XML: kcfg, rc, ui well-formed; rc has version"
@@ -163,6 +227,9 @@ section "Icon names"
 if bash "$SPEC_DIR/scripts/check-icons.sh" . ; then :; else fail=1; fi
 
 echo
+echo "== Summary =="
+if [ -n "$SUMMARY" ]; then echo "  hits per rule:$SUMMARY"; else echo "  no hits"; fi
+[ -n "$NOTES" ] && echo "  notes:$NOTES"
 if [ "$fail" = 0 ]; then
   echo "lint-app: clean. Next: skills/kde-hig-audit/SKILL.md for the manual categories."
 else
