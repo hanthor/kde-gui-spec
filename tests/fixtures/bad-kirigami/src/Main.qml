@@ -19,3 +19,17 @@ Kirigami.ApplicationWindow {
         }
     }
 }
+// extra rule fixtures (never run)
+Item {
+    implicitWidth: 240
+    Layout.preferredHeight: 48
+    Label { text: "x"; font.family: "monospace" }
+    Label { text: "Step"; font.pixelSize: 24; font.bold: true }
+    Label { text: "dim"; opacity: 0.6 }
+    Rectangle { color: "#112233" } // lint-ignore: color fixture (must be suppressed)
+    Button { text: i18nc("@action:button", "open the file now") }
+}
+Controls.Label {
+    text: "Multi-line heading"
+    font.pointSize: 18
+}

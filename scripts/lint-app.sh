@@ -76,9 +76,11 @@ echo "lint-app: $TARGET  ($qml_count qml, $cpp_count c++ files)"
 
 # --- project profile: which i18n system, and does it link KDE Frameworks at all? ---
 has_ki18n=0; has_qt18n=0; has_kf=0
-grep -rqE "${EXCL[@]}" --include='*.qml' --include='*.cpp' --include='*.h' --include='*.py' '(^|[^A-Za-z_.])i18n[a-z]*c?[a-z]*\(' . 2>/dev/null && has_ki18n=1
-grep -rqE "${EXCL[@]}" --include='CMakeLists.txt' --include='*.cmake' -e 'KF[56]::I18n' -e 'KF6.*I18n' -e 'ki18n_' . 2>/dev/null && has_ki18n=1
-grep -rqE "${EXCL[@]}" --include='*.qml' --include='*.cpp' --include='*.h' -e '(^|[^A-Za-z_.])qsTr(Id)?\(' -e 'QT_TR(ANSLATE)?_NOOP' -e 'QCoreApplication::translate' -e '(^|[^A-Za-z_:.>])tr\("' . 2>/dev/null && has_qt18n=1
+# evidence ignores whole-line comments (a comment explaining "qsTr(), not i18nc()" is not usage)
+evidence() { grep -rnE "${EXCL[@]}" "$@" . 2>/dev/null | grep -qvE '^[^:]*:[0-9]+:[[:space:]]*(//|\*|#)'; }
+evidence --include='*.qml' --include='*.cpp' --include='*.h' --include='*.py' '(^|[^A-Za-z_.])i18n[a-z]*c?[a-z]*\(' && has_ki18n=1
+evidence --include='CMakeLists.txt' --include='*.cmake' -e 'KF[56]::I18n' -e 'KF6.*I18n' -e 'ki18n_' && has_ki18n=1
+evidence --include='*.qml' --include='*.cpp' --include='*.h' -e '(^|[^A-Za-z_.])qsTr(Id)?\(' -e 'QT_TR(ANSLATE)?_NOOP' -e 'QCoreApplication::translate' -e '(^|[^A-Za-z_:.>])tr\("' && has_qt18n=1
 grep -rqE "${EXCL[@]}" --include='CMakeLists.txt' --include='*.cmake' -e 'LinguistTools' -e 'qt_add_translations' -e 'qt_add_lupdate' . 2>/dev/null && has_qt18n=1
 grep -rqE "${EXCL[@]}" --include='CMakeLists.txt' --include='*.cmake' --include='*.cpp' --include='*.h' \
   -e 'KF[56]::' -e 'find_package\([[:space:]]*(KF[56]|ECM)' -e '#include[[:space:]]*<K[A-Z]' . 2>/dev/null && has_kf=1
@@ -105,6 +107,41 @@ g --include='*.qml' --include='*.ui' --include='*.css' -e '#[0-9a-fA-F]{6}\b' -e
 section "Hard-coded pixel metrics (QML)"
 g --include='*.qml' -e '(^|[[:space:].{;])(spacing|margins|leftMargin|rightMargin|topMargin|bottomMargin|padding|radius)[[:space:]]*:[[:space:]]*([2-9]|[1-9][0-9]+)(\.[0-9]+)?[[:space:]]*;?[[:space:]]*(//.*)?$' . |
   grep -v 'Units' | sup pixel | report "use Kirigami.Units.* tokens (tokens/units.md); deliberate: // lint-ignore: pixel <reason>"
+
+section "Hard-coded implicit and layout sizes (QML)"
+g --include='*.qml' -e '(^|[[:space:].{;])(implicit(Width|Height)|Layout\.(preferred|minimum|maximum)(Width|Height))[[:space:]]*:[[:space:]]*([1-9][0-9]*)(\.[0-9]+)?[[:space:]]*;?[[:space:]]*\}*[[:space:]]*(//.*)?$' . |
+  grep -v 'Units' | sup implicit | report "derive sizes from Kirigami.Units.* (gridUnit multiples) or content; deliberate: // lint-ignore: implicit <reason>"
+
+section "Fonts: monospace (QML)"
+g --include='*.qml' -e 'font\.family[[:space:]]*:[[:space:]]*"[^"]*(mono|courier|consolas|menlo)[^"]*"' . | sup font |
+  report "use Kirigami.Theme.fixedWidthFont (tokens/typography.md); deliberate: // lint-ignore: font <reason>"
+section "Fonts: hand-sized heading Labels (QML)"
+# font.pixelSize / pointSize / bold set directly on a Label: that is a Kirigami.Heading (or a Label with Kirigami.Theme.smallFont)
+while IFS= read -r f; do
+  awk -v F="$f" '
+    { line=$0; sub(/\/\/.*/, "", line)
+      if (line ~ /(^|[^A-Za-z0-9_])Label[[:space:]]*\{[^}]*font\.(pixelSize|pointSize|bold)[[:space:]]*:/ \
+          && $0 !~ /lint-ignore: (heading|all)/ && prev !~ /lint-ignore: (heading|all)/) { printf "%s:%d:%s\n", F, NR, $0; prev=$0; next } }
+    {
+      n=length(line); buf=""
+      for (i=1;i<=n;i++) {
+        c=substr(line,i,1)
+        if (c=="{") { t=buf; sub(/[[:space:]]*$/,"",t); match(t,/[A-Za-z_.][A-Za-z0-9_.]*$/); nm=substr(t,RSTART,RLENGTH); top++; st[top]=nm; buf="" }
+        else if (c=="}") { if (top>0) top--; buf="" }
+        else buf=buf c
+      }
+    }
+    /font\.(pixelSize|pointSize|bold)[[:space:]]*:/ || (/(pixelSize|pointSize|bold)[[:space:]]*:/ && st[top]=="font") {
+      owner=(st[top]=="font")?st[top-1]:st[top]
+      if (owner ~ /(^|\.)Label$/ && $0 !~ /lint-ignore: (heading|all)/ && prev !~ /lint-ignore: (heading|all)/) printf "%s:%d:%s\n", F, NR, $0
+    }
+    { prev=$0 }' "$f"
+done < <(find . -name '*.qml' -not -path '*/build/*' -not -path '*/_build/*' -not -path '*/tests/*' -not -path '*/autotests/*' -not -path '*/node_modules/*' -not -path '*/3rdparty/*' -not -path '*/examples/*') |
+  report "a hand-sized Label is a heading: use Kirigami.Heading { level: N } (tokens/typography.md); deliberate: // lint-ignore: heading <reason>"
+
+section "Dimming with opacity (QML)"
+g --include='*.qml' -e '(^|[[:space:];{])opacity[[:space:]]*:[^/]*[^0-9.]0?\.[0-9]+' . | sup opacity |
+  report "dim text with Kirigami.Theme.disabledTextColor, not opacity (tokens/colors.md); a real fade: // lint-ignore: opacity <reason>"
 
 section "i18n: untranslated strings (QML)"
 if [ "$lane" = qt ]; then
@@ -221,6 +258,46 @@ $a: $r"
   printf '%s' "$a_out" | sed '/^$/d' | report "fix metainfo (appstreamcli validate --pedantic)" 6
 else
   echo "  (appstreamcli not installed - skipped)"
+fi
+
+section "Desktop entry: Qt;KDE; categories, StartupNotify, GenericName"
+d_out=""
+while IFS= read -r d; do
+  grep -qE '^Type=Application' "$d" || continue
+  grep -qiE '^NoDisplay=true' "$d" && continue
+  miss=""
+  grep -E '^Categories=' "$d" | grep -q 'Qt;' || miss="$miss Categories-without-Qt"
+  grep -E '^Categories=' "$d" | grep -q 'KDE;' || miss="$miss Categories-without-KDE"
+  grep -qE '^StartupNotify=true' "$d" || miss="$miss StartupNotify=true"
+  grep -qE '^GenericName(\[[^]]*\])?=' "$d" || miss="$miss GenericName"
+  [ -n "$miss" ] && d_out="$d_out
+$d:1:missing$miss"
+done < <(find . \( -name '*.desktop' -o -name '*.desktop.in' \) -not -path '*/build/*' -not -path '*/po/*' -not -path '*/.git/*')
+printf '%s' "$d_out" | sed '/^$/d' | report "KDE apps list Categories=Qt;KDE;<main>; set StartupNotify=true and a GenericName (skills/about-and-metadata)"
+
+section "Capitalization (low severity)"
+# Action/title labels use Title Case, descriptive text uses sentence case (tokens/typography.md). Heuristic; note only.
+g --include='*.qml' --include='*.cpp' -o -e 'i18nc?\("@(action|title)[^"]*",[[:space:]]*"[A-Za-z][^"]*"' . |
+  awk -F'"' '{ t=$4; n=split(t, w, " "); if (n<3) next; bad=0
+    for (i=2;i<=n;i++) if (w[i] ~ /^[a-z]/ && w[i] !~ /^(a|an|and|as|at|by|for|from|in|of|on|or|the|to|with|into)$/) bad=1
+    if (bad) print }' | sup text |
+  report "buttons, menu items and window titles: Title Case; labels and descriptions: sentence case (tokens/typography.md)" 5 low
+
+section "AppStream URLs (--net)"
+if [ "$NET" = 0 ]; then
+  echo "  (skipped: pass --net to HEAD-check metainfo screenshot and project URLs)"
+elif ! command -v curl >/dev/null 2>&1; then
+  echo "  (curl not installed - skipped)"
+else
+  while IFS= read -r a; do
+    # <image>URL</image> inside <screenshot>, and <url type="...">URL</url>
+    grep -noE '<(image|url)[^>]*>[[:space:]]*https?://[^<[:space:]]+' "$a" | while IFS= read -r m; do
+      n="${m%%:*}"; u="$(printf '%s' "${m#*:}" | sed -E 's/.*>[[:space:]]*//')"
+      code="$(curl -sIL --max-time 15 -o /dev/null -w '%{http_code}' -A 'kde-gui-spec-lint' "$u" 2>/dev/null)"
+      case "$code" in 2*|3*) ;; *) printf '%s:%s:%s -> HTTP %s\n' "$a" "$n" "$u" "${code:-000}" ;; esac
+    done
+  done < <(find . \( -name '*.metainfo.xml' -o -name '*.appdata.xml' \) -not -path '*/build/*' -not -path '*/po/*' -not -name '*.in') |
+    report "screenshots and project URLs must resolve (appstream shows nothing otherwise); publish them before the release"
 fi
 
 section "Icon names"

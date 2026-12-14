@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.example.bad</id>
+  <name>Bad</name>
+  <summary>Bad fixture</summary>
+  <url type="homepage">http://nonexistent.invalid/bad</url>
+  <screenshots>
+    <screenshot type="default"><image>http://nonexistent.invalid/shot.png</image></screenshot>
+  </screenshots>
+</component>

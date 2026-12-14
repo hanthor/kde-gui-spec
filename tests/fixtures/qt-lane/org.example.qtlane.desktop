@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Qt Lane
+GenericName=Example Installer
+Exec=qtlane
+Icon=kde
+Type=Application
+StartupNotify=true
+Categories=Qt;KDE;System;

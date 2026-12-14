@@ -1,7 +1,9 @@
 [Desktop Entry]
 Name=Kirigami Tutorial
+GenericName=Hello World Example
 Exec=kirigami-hello
 Icon=kde
 Type=Application
 Terminal=false
-Categories=Utility
+StartupNotify=true
+Categories=Qt;KDE;Utility;
