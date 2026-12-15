@@ -12,6 +12,7 @@ run "index is current" bash scripts/gen-index.sh --check
 # numbers must come from counts.sh, never typed into prose
 if grep -nE '[0-9]+ (skills|components|audits|pattern skills|widgets|app audits)\b' README.md SKILL.md ONBOARD.md QUICKSTART.md package.json >/tmp/kde-spec-nums.out 2>&1; then echo "FAIL hard-coded counts in prose:"; cat /tmp/kde-spec-nums.out; fail=1; else echo "PASS no hard-coded counts in prose"; fi
 run "counts script" bash scripts/counts.sh --json
+run "script behaviour (failure paths)" bash tests/test-scripts.sh
 
 if command -v shellcheck >/dev/null 2>&1; then run "shellcheck" shellcheck scripts/*.sh; else echo "SKIP shellcheck (not installed)"; fi
 
